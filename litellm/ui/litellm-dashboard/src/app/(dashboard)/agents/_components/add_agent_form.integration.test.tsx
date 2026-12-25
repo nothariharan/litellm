@@ -673,3 +673,37 @@ describe("AddAgentForm submit payload", () => {
     expect(networking.createAgentCall).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("AddAgentForm filled in by the caller", () => {
+  beforeEach(() => {
+    vi.mocked(networking.getAgentCreateMetadata).mockResolvedValue([a2aInfo, langgraphInfo]);
+    vi.mocked(networking.createAgentCall).mockReset().mockResolvedValue({ agent_id: "agent-1", agent_name: "Found" });
+  });
+
+  it("starts on the given type with the given values, and sends them", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never });
+    const values = { agent_name: "Found", api_base: "https://found.example", assistant_id: "asst-7" };
+    render(
+      <AddAgentForm
+        visible={true}
+        onClose={vi.fn()}
+        accessToken="tok"
+        onSuccess={vi.fn()}
+        initial={{ agentType: "langgraph", values }}
+      />,
+    );
+    expect(await screen.findByDisplayValue("asst-7")).toBeVisible();
+    expect(screen.getByDisplayValue("Found")).toBeVisible();
+    await goToLastStepAndCreate(user);
+    expect(createdPayload()).toMatchObject({
+      agent_name: "Found",
+      litellm_params: { api_base: "https://found.example", model: "langgraph/asst-7" },
+    });
+  });
+
+  it("starts empty on the A2A type when nothing is given", async () => {
+    renderForm();
+    expect(await screen.findByText("A2A Agent")).toBeVisible();
+    expect(screen.queryByDisplayValue("Found")).not.toBeInTheDocument();
+  });
+});

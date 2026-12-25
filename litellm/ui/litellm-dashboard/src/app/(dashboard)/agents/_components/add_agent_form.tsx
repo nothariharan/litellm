@@ -140,17 +140,23 @@ interface AddAgentFormProps {
   accessToken: string | null;
   onSuccess: () => void;
   teams?: Team[] | null;
+  /** The type and field values the form opens with. Read once, when it mounts. */
+  initial?: { agentType: string; values: AgentFormValues };
 }
 
-const AddAgentForm: React.FC<AddAgentFormProps> = ({ visible, onClose, accessToken, onSuccess, teams }) => {
+const AddAgentForm: React.FC<AddAgentFormProps> = ({ visible, onClose, accessToken, onSuccess, teams, initial }) => {
   const { t } = useTranslation();
   const { userId, userRole } = useAuthorized();
   const { schema, registerRules } = useAgentFormSchema();
-  const form = useZodForm(schema, { defaultValues: buildInitialValues("a2a") });
+  const form = useZodForm(schema, {
+    defaultValues: initial
+      ? { ...buildInitialValues(initial.agentType), ...initial.values }
+      : buildInitialValues("a2a"),
+  });
   const panels = useCollapsiblePanels([AGENT_FORM_CONFIG.basic.key]);
   const [currentStep, setCurrentStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [agentType, setAgentType] = useState<string>("a2a");
+  const [agentType, setAgentType] = useState<string>(initial?.agentType ?? "a2a");
   const [agentTypeMetadata, setAgentTypeMetadata] = useState<AgentCreateInfo[]>([]);
 
   // Step 3: key assignment state
